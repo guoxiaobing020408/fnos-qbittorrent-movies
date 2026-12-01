@@ -217,6 +217,34 @@ cd skill
 
 ---
 
+## 国产片通道：迅雷 MCP
+
+YTS 只有外语片，国产片在那里永远搜不到；而这些片子在公开 BT 上做种基本枯竭——实测 2018 年的国产片，网页标称 69 个做种，实际 0 连接、连元数据都拿不到。
+
+**国产片走迅雷。** 它靠自有服务器缓存，不看做种数。
+
+WorkBuddy 内置 `xunlei-download` MCP 服务，五个工具：
+
+| 工具 | 用途 |
+| --- | --- |
+| `xunlei_download_list_device` | 取设备 target |
+| `xunlei_download_check_urls` | 校验链接（magnet / ed2k / http / ftp 都支持） |
+| `xunlei_download_create` | 创建任务 |
+| `xunlei_download_list` | 看进度 |
+| `xunlei_download_operate` | 开始 / 暂停 / 删除 |
+
+流程固定五步，顺序不能乱：**取 target → 校验链接 → 创建任务 → 看进度 → 操作**。
+
+三条硬约束：
+
+| 约束 | 说明 |
+| --- | --- |
+| 不能指定保存路径 | 只能落到迅雷应用里的默认下载目录 |
+| 进度有延迟 | 刚创建时 `progress` 长时间为 0，别急着判定失败 |
+| 删除不可恢复 | 执行前必须确认 |
+
+完整流程、协议清单和「别再去哪些站浪费时间」的反例清单，见 [skill/SKILL.md](skill/SKILL.md) 的「第二个通道」章节。
+
 ## 脚本能力
 
 `qb-mcp.sh` 把 MCP 的 9 个工具包成了常用命令：
