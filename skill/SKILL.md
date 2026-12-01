@@ -75,15 +75,41 @@ description: 当用户要求搜索电影、按分辨率选片、把资源加到 
 
 **外语片走 qBittorrent，国产片走迅雷。** 迅雷靠自有服务器缓存，不看做种数——这是国产老片唯一能下得动的方式。
 
-### 工具（WorkBuddy 内置 MCP 服务 `xunlei-download`）
+### 用 `xunlei-mcp.py` 调，别依赖内置 MCP 客户端
 
-| 工具 | 用途 | 必填参数 |
-| --- | --- | --- |
-| `xunlei_download_list_device` | 取设备 `target` | 无 |
-| `xunlei_download_check_urls` | 校验链接 | `urls` |
-| `xunlei_download_create` | 创建任务 | `target`、`urls` |
-| `xunlei_download_list` | 看进度 | `target` |
-| `xunlei_download_operate` | 开始/暂停/删除 | `target`、`task_id`、`action` |
+迅雷的 MCP 是 `type: sse` 的云端服务。**WorkBuddy 内置的 MCP 客户端会把 sessionId 缓存在内存里，
+过期后所有调用都返回 `404 sse_session_not_found`，只能重启恢复**。而迅雷的 SSE 会话几小时就失效一次。
+
+`scripts/xunlei-mcp.py` 每次调用自己 GET 一次 `/sse` 拿新 session，用完就断，不会卡：
+
+```bash
+./scripts/xunlei-mcp.py device                       # 取 target（每次现取，不要写死）
+./scripts/xunlei-mcp.py check '<url>'                # 校验链接
+./scripts/xunlei-mcp.py create '<target>' '<url>'    # 建任务
+./scripts/xunlei-mcp.py list '<target>'              # 看进度
+./scripts/xunlei-mcp.py pause|resume|delete '<target>' '<task_id>'
+./scripts/xunlei-mcp.py tools                        # 列服务端工具
+```
+
+端点用 `XUNLEI_MCP_URL` 环境变量覆盖（换 key 时用）。纯标准库，无依赖。
+
+### 下载目录：MCP 指定不了，只能事后搬
+
+`create` 接口**没有路径参数**，任务只能落到迅雷应用里设的默认目录
+（通常是 `/volN/@appshare/xunlei/downloads`，文件管理器里显示为 `/应用文件/xunlei/downloads`）。
+**只有客户端手动下载时才能选目录**，这是云端接口的限制。
+
+下完后搬：
+
+```bash
+# 先确认 status 为「完成」、progress 100%
+./scripts/xunlei-mcp.py list '<target>'
+
+# 用 fnos-cli 搬（mv 是写操作，必须 --yes）
+fnos-cli file mv "/volN/@appshare/xunlei/downloads/<目录>" "/volN/1000/电影/<目录>" --yes
+```
+
+`进行中` 一律不要搬，会搬到残缺文件。`.xltd` 是下载中临时文件，任务删除后可能残留，顺手清掉。
 
 ### 固定流程（顺序不能乱）
 
