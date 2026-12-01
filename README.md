@@ -223,17 +223,22 @@ YTS 只有外语片，国产片在那里永远搜不到；而这些片子在公�
 
 **国产片走迅雷。** 它靠自有服务器缓存，不看做种数。
 
-WorkBuddy 内置 `xunlei-download` MCP 服务，五个工具：
+迅雷的 MCP 是 `type: sse` 的云端服务。**WorkBuddy 内置的 MCP 客户端会把 sessionId 缓存在内存里，过期后所有调用都返回 `404 sse_session_not_found`，只能重启恢复** —— 而迅雷的 SSE 会话几小时就失效一次。
 
-| 工具 | 用途 |
-| --- | --- |
-| `xunlei_download_list_device` | 取设备 target |
-| `xunlei_download_check_urls` | 校验链接（magnet / ed2k / http / ftp 都支持） |
-| `xunlei_download_create` | 创建任务 |
-| `xunlei_download_list` | 看进度 |
-| `xunlei_download_operate` | 开始 / 暂停 / 删除 |
+所以仓库自带一个客户端 `skill/scripts/xunlei-mcp.py`（纯标准库），每次调用自己 GET 一次 `/sse` 拿新 session：
 
-流程固定五步，顺序不能乱：**取 target → 校验链接 → 创建任务 → 看进度 → 操作**。
+```bash
+./scripts/xunlei-mcp.py device                       # 取 target
+./scripts/xunlei-mcp.py check '<url>'                # 校验链接
+./scripts/xunlei-mcp.py create '<target>' '<url>'    # 建任务
+./scripts/xunlei-mcp.py list '<target>'              # 看进度
+./scripts/xunlei-mcp.py pause|resume|delete '<target>' '<task_id>'
+```
+
+底层还是那五个 MCP 工具（`list_device` / `check_urls` / `create` / `list` / `operate`），
+脚本只是把 SSE 握手做对了。流程固定五步：**取 target → 校验 → 创建 → 看进度 → 操作**。
+
+**下载目录改不了**：`create` 没有路径参数，任务只能落到迅雷应用的默认目录。下完用 `fnos-cli file mv` 搬到电影库，完整命令见 [skill/SKILL.md](skill/SKILL.md)。
 
 三条硬约束：
 
